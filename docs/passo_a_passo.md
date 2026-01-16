@@ -1,48 +1,23 @@
-# 1. Visão Geral da Arquitetura
+# 1. Estratégia MLOps e WSL
 
-O projeto **Water Potability Classifier** foi desenhado seguindo princípios de **Engenharia de Machine Learning (MLOps)** e **Code Quality**. Ele não é apenas um script de treinamento, mas uma aplicação modular, testável e pronta para escalar.
+## 1.1 MLflow Registry Local
+Para simular um ambiente profissional de produção sem a necessidade de servidores externos, utilizei o **MLflow Registry** com um backend **SQLite** local.
 
-A arquitetura separa claramente responsabilidades:
-
-*   **Configuração (`src.config`):** Centraliza todos os parâmetros (hiperparâmetros, caminhos, configurações de MLflow) usando `Pydantic` e arquivos `YAML`. Isso elimina "números mágicos" no código.
-*   **Camada de Dados (`src.data_loader`):** Responsável por carregar, validar e limpar os dados brutos. Isolamento que facilita a substituição da fonte de dados no futuro.
-*   **Camada de Treinamento (`src.trainer`):** Encapsula a lógica de Machine Learning e a integração com o MLflow (Tracking e Registry).
-*   **Orquestração (`main.py`):** O ponto de entrada que une os componentes.
-
-## 1.1 Fluxo Operacional (Diagrama)
-O diagrama abaixo ilustra como os scripts interagem e como o MLflow captura o ciclo de vida do modelo.
-
-![Fluxo Operacional](img/diagrama.png)
-
-**Tecnologias Utilizadas:**
-*   **Linguagem:** Python 3.10+
-*   **Gerenciador de Dependências:** Poetry
-*   **MLOps:** MLflow (Tracking + Registry com SQLite)
-*   **Qualidade:** Ruff (Linter/Formatter), Pre-commit, Pytest
-*   **Versionamento:** Bump2version
-
----
-
-# 2. Estratégia MLOps e WSL
-
-## 2.1 MLflow Registry Local
-Para simular um ambiente profissional de produção sem a necessidade de servidores externos, utilizamos o **MLflow Registry** com um backend **SQLite** local.
-
-Isso nos permite:
+Isso me permite:
 1.  **Versionar Modelos:** Criar versões (v1, v2) imutáveis do modelo.
 2.  **Gerenciar Estágios:** Promover modelos para "Staging" ou "Production".
 
-## 2.2 Desafio WSL (Windows Subsystem for Linux)
+## 1.2 Desafio WSL (Windows Subsystem for Linux)
 O SQLite possui limitações conhecidas de *file locking* ao operar em sistemas de arquivos montados do Windows (`/mnt/c`, `/mnt/f`) através do WSL. Isso causa `sqlite3.OperationalError: disk I/O error`.
 
 **Solução Arquitetural:**
-Configuramos a `tracking_uri` para apontar para o sistema de arquivos nativo do Linux (ex: `/tmp/` ou `/home/`), garantindo performance e integridade dos dados durante o treinamento.
+Configurei a `tracking_uri` para apontar para o sistema de arquivos nativo do Linux (ex: `/tmp/` ou `/home/`), garantindo performance e integridade dos dados durante o treinamento.
 
 ---
 
-# 3. Contrato de Dados
+# 2. Contrato de Dados
 
-## 3.1 Input (Dataset)
+## 2.1 Input (Dataset)
 O sistema espera um arquivo CSV (`water_potability.csv`) contendo colunas físico-químicas da água.
 
 | Coluna | Tipo | Descrição |
@@ -58,7 +33,7 @@ O sistema espera um arquivo CSV (`water_potability.csv`) contendo colunas físic
 | `Turbidity` | float | Turbidez |
 | `Potability` | int (Target) | 0 (Não Potável) ou 1 (Potável) |
 
-## 3.2 Output (MLflow Artifacts)
+## 2.2 Output (MLflow Artifacts)
 Cada execução bem-sucedida gera no MLflow:
 1.  **Parâmetros:** Configurações usadas (`n_estimators`, `random_state`, etc).
 2.  **Métricas:** `accuracy`, `precision`, `recall`, `f1_score`.
@@ -67,7 +42,7 @@ Cada execução bem-sucedida gera no MLflow:
 
 ---
 
-# 4. Estrutura de Diretórios
+# 3. Estrutura de Diretórios
 
 ```text
 agua_potavel/
@@ -93,8 +68,8 @@ agua_potavel/
     └── test_pipeline.py
 ```
 
-### 5.1 config.yml
-Este arquivo controla todo o experimento. **Para testar novos cenários, altere a seção `model`**.
+### 4.1 config.yml
+Este arquivo controla todo o experimento. **Para testar novos cenários, altero a seção `model`**.
 
 ```yaml
 project:
@@ -102,7 +77,7 @@ project:
   description: "MLflow Registry with SQLite backend"
 
 mlflow:
-  # WSL Fix: Usamos /tmp para evitar file locking do SQLite no Windows
+  # WSL Fix: Uso /tmp para evitar file locking do SQLite no Windows
   tracking_uri: "sqlite:////tmp/mlflow_agua.db"
   experiment_name: "water_potability_experiment"
   registered_model_name: "WaterPotabilityModel"
@@ -119,7 +94,7 @@ model:
   max_depth: 10         # Profundidade máxima das árvores (ex: tente 20, None)
 ```
 
-### 5.2 pyproject.toml
+### 4.2 pyproject.toml
 Define as dependências do projeto. Note o uso de versões estritas.
 
 ```toml
@@ -151,7 +126,7 @@ line-length = 88
 target-version = "py310"
 ```
 
-### 5.2 Makefile
+### 4.3 Makefile
 Automação de tarefas repetitivas.
 
 ```makefile
@@ -176,9 +151,9 @@ clean:
 
 ---
 
-# 6. Código-Fonte Detalhado
+# 5. Código-Fonte Detalhado
 
-### 6.1 src/config.py
+### 5.1 src/config.py
 Define a estrutura esperada do arquivo YAML usando Pydantic. Isso valida os tipos (int, float, str) antes da execução começar.
 
 ```python
@@ -216,8 +191,8 @@ def load_config(config_path: str = "config.yml") -> AppConfig:
     return AppConfig(**config_dict)
 ```
 
-### 6.2 src/data_loader.py
-Responsável por interagir com o sistema de arquivos e limpar os dados. Aqui implementamos uma limpeza básica (drop rows), mas poderia ser expandido para incluir Imputação ou Feature Engineering.
+### 5.2 src/data_loader.py
+Responsável por interagir com o sistema de arquivos e limpar os dados. Aqui implementei uma limpeza básica (drop rows), mas poderia ser expandido para incluir Imputação ou Feature Engineering.
 
 ```python
 import pandas as pd
@@ -244,7 +219,7 @@ class DataLoader:
         return df
 ```
 
-### 6.3 src/trainer.py
+### 5.3 src/trainer.py
 O coração do projeto. Responsável por:
 1.  Configurar o MLflow.
 2.  Dividir dados em treino/teste.
@@ -321,7 +296,7 @@ class ModelTrainer:
             )
 ```
 
-### 6.4 main.py
+### 5.4 main.py
 Ponto de entrada simples e direto.
 
 ```python
@@ -346,8 +321,8 @@ if __name__ == "__main__":
     main()
 ```
 
-### 6.5 tests/test_pipeline.py
-Garante a qualidade do código testando:
+### 5.5 tests/test_pipeline.py
+Garanto a qualidade do código testando:
 1.  **Carregamento de Config:** Se o YAML respeita o schema Pydantic.
 2.  **Data Loader:** Se carrega corretamente um CSV mockado e falha graciosamente se o arquivo não existir.
 
@@ -408,9 +383,9 @@ def test_data_loader_missing_file():
 
 ---
 
-# 7. Guia Operacional
+# 6. Guia Operacional
 
-### 7.1 Instalação
+### 6.1 Instalação
 Garanta que seu ambiente está pronto.
 
 ```bash
@@ -421,17 +396,17 @@ cd agua_potavel
 poetry install
 ```
 
-### 7.2 Dataset
+### 6.2 Dataset
 O dataset deve ser baixado manualmente e colocado em `data/water_potability.csv`.
 
-### 7.3 Execução
+### 6.3 Execução
 Para treinar e registrar o modelo:
 
 ```bash
 poetry run python main.py
 ```
 
-### 7.4 Verificação (Testes)
+### 6.4 Verificação (Testes)
 Para rodar os testes unitários criados em `tests/test_pipeline.py`:
 
 ```bash
@@ -439,7 +414,7 @@ make test
 # output esperado: 3 passed
 ```
 
-### 7.5 Visualização (MLflow UI)
+### 6.5 Visualização (MLflow UI)
 Para ver os resultados e o Model Registry:
 
 ```bash

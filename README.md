@@ -8,6 +8,31 @@
 ![Ruff](https://img.shields.io/badge/Ruff-Linter-black)
 
 ---
+# 1. Visão Geral da Arquitetura
+
+O projeto **Water Potability Classifier** foi desenhado seguindo princípios de **Engenharia de Machine Learning (MLOps)** e **Code Quality**. Ele não é apenas um script de treinamento, mas uma aplicação modular, testável e pronta para escalar.
+
+A arquitetura separa claramente responsabilidades:
+
+*   **Configuração (`src.config`):** Centraliza todos os parâmetros (hiperparâmetros, caminhos, configurações de MLflow) usando `Pydantic` e arquivos `YAML`. Isso elimina "números mágicos" no código.
+*   **Camada de Dados (`src.data_loader`):** Responsável por carregar, validar e limpar os dados brutos. Isolamento que facilita a substituição da fonte de dados no futuro.
+*   **Camada de Treinamento (`src.trainer`):** Encapsula a lógica de Machine Learning e a integração com o MLflow (Tracking e Registry).
+*   **Orquestração (`main.py`):** O ponto de entrada que une os componentes.
+
+## 1.1 Fluxo Operacional (Diagrama)
+O diagrama abaixo ilustra como os scripts interagem e como o MLflow captura o ciclo de vida do modelo.
+
+![Fluxo Operacional](docs/img/diagrama.png)
+
+**Tecnologias Utilizadas:**
+*   **Linguagem:** Python 3.10+
+*   **Gerenciador de Dependências:** Poetry
+*   **MLOps:** MLflow (Tracking + Registry com SQLite)
+*   **Qualidade:** Ruff (Linter/Formatter), Pre-commit, Pytest
+*   **Versionamento:** Bump2version
+
+---
+
 
 ## 📋 Fase 1: Entendimento do Problema
 **Objetivo:** Classificar se uma amostra de água é potável ou não com base em propriedades físico-químicas.
