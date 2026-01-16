@@ -1,0 +1,20 @@
+project:
+  name: "water-potability-classifier"
+  description: "MLflow Registry with SQLite backend"
+
+mlflow:
+  # WSL Fix: Usamos /tmp porque o SQLite trava em drives montados do Windows (/mnt/f)
+  tracking_uri: "sqlite:////tmp/mlflow_agua.db"
+  experiment_name: "water_potability_experiment"
+  registered_model_name: "WaterPotabilityModel"
+
+data:
+  filepath: "data/water_potability.csv"
+  test_size: 0.2        # % do dataset usado para teste (ex: 0.2 = 20%)
+  random_state: 42      # Semente para reprodutibilidade
+
+# --- HIPERPARÂMETROS DO MODELO ---
+# Altere estes valores para tentar melhorar a acurácia!
+model:
+  n_estimators: 100     # Número de árvores na floresta (ex: tente 200, 500)
+  max_depth: 10         # Profundidade máxima das árvores (ex: tente 20, None)

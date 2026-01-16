@@ -1,0 +1,46 @@
+graph TD
+    User((Usuário))
+    
+    subgraph Configuração
+        ConfigYML[config.yml]
+    end
+
+    subgraph Execução
+        Main[main.py]
+        ConfigMapper[src/config.py]
+        Loader[src/data_loader.py]
+        Trainer[src/trainer.py]
+    end
+
+    subgraph "Dados & Logs"
+        CSV[(water_potability.csv)]
+        SQLite[("/tmp/mlflow_agua.db\n(SQLite)")]
+    end
+
+    subgraph "MLflow Ecosystem"
+        Tracking[Tracking Service]
+        Registry[Model Registry]
+        UI[MLflow UI]
+    end
+
+    User -->|1. Edita Hiperparâmetros| ConfigYML
+    User -->|2. Executa 'poetry run python main.py'| Main
+    User -->|3. Visualiza Resultados| UI
+
+    Main -->|Carrega| ConfigMapper
+    ConfigMapper -->|Lê e Valida| ConfigYML
+    
+    Main -->|Solicita Dados| Loader
+    Loader -->|Lê| CSV
+    Loader -->|Retorna DataFrame Limpo| Main
+    
+    Main -->|Envia Config + Dados| Trainer
+    Trainer -->|Treina Modelo| Trainer
+    
+    Trainer -->|Loga Métricas e Params| Tracking
+    Trainer -->|Registra Versão do Modelo| Registry
+    
+    Tracking -->|Grava Metadados| SQLite
+    Registry -->|Grava Versões| SQLite
+    
+    UI -->|Lê Histórico| SQLite
